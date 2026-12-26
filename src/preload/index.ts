@@ -2167,4 +2167,24 @@ const openbotApi: OpenBotDesktopApi = {
   }),
 };
 
+const NETWORK_SHIELD_CHANNEL = "network-shield:status";
+
+const networkShieldApi = {
+  status: () => ipcRenderer.invoke("network-shield:status"),
+  setMode: (mode: string) => ipcRenderer.invoke("network-shield:set-mode", { mode }),
+  switchNow: () => ipcRenderer.invoke("network-shield:switch"),
+  test: () => ipcRenderer.invoke("network-shield:test"),
+  addProxy: (label: string, url: string) => ipcRenderer.invoke("network-shield:add-proxy", { label, url }),
+  removeProxy: (id: string) => ipcRenderer.invoke("network-shield:remove-proxy", { id }),
+  setThreshold: (percent: number) => ipcRenderer.invoke("network-shield:set-threshold", { percent }),
+  clearLedger: () => ipcRenderer.invoke("network-shield:clear-ledger"),
+  onStatus: (listener: (status: unknown) => void) => {
+    const handler = (_event: unknown, status: unknown) => listener(status);
+    ipcRenderer.on(NETWORK_SHIELD_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(NETWORK_SHIELD_CHANNEL, handler);
+  },
+};
+
+(openbotApi as unknown as Record<string, unknown>).networkShield = networkShieldApi;
+
 contextBridge.exposeInMainWorld("openbot", openbotApi);

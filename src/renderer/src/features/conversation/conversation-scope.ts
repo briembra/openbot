@@ -67,6 +67,7 @@ import { holdNativeBrowserPage, reserveNativeBrowserPageInset } from "../../nati
 import { createScopeGuard } from "../../scope-lifetime";
 import { openChatLink } from "../chat-links/chat-link-requests";
 import { openEmailLink } from "../email/email-link-requests";
+import { networkShieldBridge, type ShieldStatus } from "../network-shield/api";
 import { serverSupportsCapability } from "../servers/server-capabilities";
 import { announceVoiceSettings } from "../settings/voice-settings-channel";
 import { codexLiveAccess } from "../speech/codex-live-access";
@@ -585,6 +586,37 @@ export function createConversationViewScope(props: ConversationProps) {
     }
   }
   const dismissRetriedTurn = () => setRetriedTurn(null);
+  const shieldBridge = typeof window === "undefined" ? null : networkShieldBridge();
+  const [shieldRotatedAt, setShieldRotatedAt] = createSignal<number | null>(null);
+  if (shieldBridge !== null) {
+    const applyShieldStatus = (status: ShieldStatus) => {
+      if (status.state !== "protected" || status.lastRotationTrigger === "manual" || status.lastRotatedAt === null)
+        return;
+      if (Date.now() - status.lastRotatedAt > 120_000) return;
+      setShieldRotatedAt(status.lastRotatedAt);
+    };
+    void shieldBridge
+      .status()
+      .then(applyShieldStatus)
+      .catch(() => undefined);
+    const stopShield = shieldBridge.onStatus(applyShieldStatus);
+    onCleanup(stopShield);
+  }
+  let autoRetriedTurnId: string | null = null;
+  createEffect(
+    () => {
+      const retry = currentChatErrorRetry();
+      return [shieldRotatedAt(), retry?.offer.turnId ?? null, retry?.provider ?? null] as const;
+    },
+    ([rotatedAt, turnId, provider]) => {
+      if (rotatedAt === null || turnId === null) return;
+      if (provider !== providerDisplayName("opencode")) return;
+      if (autoRetriedTurnId === turnId) return;
+      if (Date.now() - rotatedAt > 120_000) return;
+      autoRetriedTurnId = turnId;
+      void retryCurrentTurn();
+    },
+  );
   let retriedTurnRunning = false;
   createEffect(
     () => (retriedTurn() ? Boolean(props.activeTurnId) : null),

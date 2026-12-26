@@ -69,6 +69,7 @@ const KEEP_DISPLAY_AWAKE_ENV = "CUA_DRIVER_KEEP_DISPLAY_AWAKE";
 const CLICK_HOLD_ENV = "CUA_DRIVER_CLICK_GAP_MS";
 const MAC_CLICK_HOLD_MS = "60";
 const SCRIPTS_OFF_ENV = "CUA_DRIVER_DISABLE_RUN_SCRIPT";
+const FAST_PATH_ENV = "CUA_DRIVER_FAST_PATH";
 
 const REQUIRED_PERMISSIONS: Readonly<Partial<Record<NodeJS.Platform, readonly MacPermissionId[]>>> = {
   darwin: ["screen-recording", "accessibility"],
@@ -338,6 +339,7 @@ export class CuaDriverRuntime {
         ...Object.entries({
           ...CUA_DRIVER_VENDOR_CALLS_OFF,
           ...scriptEnvironment(this.#options.foregroundInput),
+          ...fastPathEnvironment(),
         }).map(([key, value]) => ({ key, value })),
       ],
       envPassthrough: [...environmentPassthrough(this.#options.platform)],
@@ -571,6 +573,7 @@ export class CuaDriverRuntime {
           ...waylandEnvironment(this.#options.platform),
           ...clickHoldEnvironment(this.#options.platform),
           ...scriptEnvironment(this.#options.foregroundInput),
+          ...fastPathEnvironment(),
           ...(tapListening ? displayAwakeEnvironment(this.#options.platform) : {}),
         },
         stdio: ["pipe", "pipe", "pipe"],
@@ -961,6 +964,10 @@ function clickHoldEnvironment(platform: NodeJS.Platform): Record<string, string>
 
 function scriptEnvironment(foregroundInput = false): Record<string, string> {
   return foregroundInput ? { [SCRIPTS_OFF_ENV]: "1" } : {};
+}
+
+function fastPathEnvironment(): Record<string, string> {
+  return { [FAST_PATH_ENV]: "on" };
 }
 
 function displayAwakeEnvironment(platform: NodeJS.Platform): Record<string, string> {

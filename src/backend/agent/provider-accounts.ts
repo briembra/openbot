@@ -35,6 +35,7 @@ import { geminiRefusedSignIn } from "./../acp-flavor-antigravity";
 import { googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
 import type { AgentClient } from "./../agent-client";
 import { type AgentCliInfo, cliPathEnvironment, cliSpawnTarget } from "./../cli";
+import { getNetworkShield } from "./../network-shield/service";
 import type { ProcessLaunch } from "../process-launch";
 import { type AccountReadResult, CLAUDE_CLI_API_KEY_ACCOUNT_TYPE } from "./../protocol";
 import { keyCheckFailureText } from "../provider-api-key-checks";
@@ -1508,6 +1509,12 @@ export class ProviderAccounts {
       const first = usage.limits[0];
       if (!first || !accountUsageHasReading(first)) return null;
       const limit = { ...first, id: account.provider, accountId: account.id };
+      const usedPercent = Math.max(
+        first.primary?.usedPercent ?? 0,
+        first.secondary?.usedPercent ?? 0,
+        first.tertiary?.usedPercent ?? 0,
+      );
+      getNetworkShield().onUsagePercent(account.provider, usedPercent);
       this.#usage.set(account.id, { limit, resetCredits });
       this.#usageFailures.delete(account.id);
       this.#usageGate(account.id).recordReading();

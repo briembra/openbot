@@ -9754,6 +9754,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
+  isProviderBusy(provider: AgentProvider): boolean {
+    return this.#isProviderBusy(provider);
+  }
+
   #isProviderBusy(provider: AgentProvider): boolean {
     return (
       this.#profileClients.usesProvider(provider) ||

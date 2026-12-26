@@ -182,6 +182,7 @@ import {
 import { mcpSecretValues, redactMcpValues } from "./mcp-redaction";
 import { type RelayedMcpToolOutcome, type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
 import { McpToolCheck } from "./mcp-tool-check";
+import { getNetworkShield } from "./network-shield/service";
 import { insideFoldersOnDisk } from "./path-containment";
 import { PendingServerRequests } from "./pending-server-requests";
 import type { SpawnTarget } from "./process-confinement";
@@ -4541,10 +4542,28 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         yield* this.#endAgentProcess(failure.message);
         return;
       }
+      if (
+        !turn.stopped &&
+        this.provider === "opencode" &&
+        (failure instanceof RequestError
+          ? (typeof failure.data === "object" &&
+              failure.data !== null &&
+              (failure.data as Record<string, unknown>).errorName === "provider.free-limit") ||
+            /free[- ]limit|usage limit|free messages|quota|rate[- ]limit|too many requests/i.test(failureText(failure))
+          : false)
+      ) {
+        getNetworkShield().onRateLimit(this.provider);
+      }
       if (!turn.stopped && this.options.diagnoseTurnFailure && failure instanceof RequestError) {
         const reported = yield* this.options.diagnoseTurnFailure(thread.id, sentAt, failure.code);
         if (thread.activeTurn !== turn || turn.completing) return;
         if (reported && !turn.stopped) {
+          if (
+            this.provider === "opencode" &&
+            (reported.causeCode === "usage_limit" || reported.causeCode === "rate_limit")
+          ) {
+            getNetworkShield().onRateLimit(this.provider);
+          }
           turn.failureCause = reported.causeCode;
           yield* this.#completeTurn(thread, turn, "failed", reported.message);
           return;
@@ -5734,7 +5753,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       turn.retrying = "model";
       if (retry.nextRetryAt !== undefined) turn.retryWaitMs = Math.max(0, retry.nextRetryAt - Date.now());
       this.#emitTurnProgress(thread, turn, this.#modelRetryStatus(thread, retry));
-      if (retry.rateLimitFailure !== undefined)
+      if (retry.rateLimitFailure !== undefined) {
+        getNetworkShield().onRateLimit(this.provider);
         this.emit("notification", {
           method: RATE_LIMIT_RETRY_METHOD,
           params: {
@@ -5744,6 +5764,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             ...(retry.retryAfterMs === undefined ? {} : { retryAfterMs: retry.retryAfterMs }),
           },
         });
+      }
     }
     if (turn.retrying && !SESSION_STATE_UPDATES.has(update.sessionUpdate)) {
       const recovered =
@@ -5975,6 +5996,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         return;
       }
       if (this.#flavor.modelLimitChunk?.test(update.content.text)) {
+        getNetworkShield().onRateLimit(this.provider);
         turn.receivedOutput = true;
         turn.failureCause = "rate_limit";
         turn.providerError = sourceText("error.provider.acpModelLimited", { provider: this.#label });
@@ -5999,6 +6021,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       const quota = this.#flavor.sdkHarness?.quota(update.content.text) ?? null;
       if (quota !== null) {
+        getNetworkShield().onRateLimit(this.provider);
         if (turn.sdkFailureAt !== null) {
           turn.text = turn.text.slice(0, turn.sdkFailureAt);
           turn.sdkFailureAt = null;

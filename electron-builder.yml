@@ -6,7 +6,7 @@ protocols:
     schemes:
       - openbot
 asar: true
-artifactName: ${productName}-${version}-${arch}.${ext}
+artifactName: ${productName}-Setup-${version}.${ext}
 electronUpdaterCompatibility: ">=2.16"
 electronFuses:
   resetAdHocDarwinSignature: true
@@ -20,7 +20,7 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 publish:
   provider: github
-  owner: openbot-hub
+  owner: briembra
   repo: openbot
 files:
   - out/**/*

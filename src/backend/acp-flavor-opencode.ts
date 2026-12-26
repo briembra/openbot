@@ -638,7 +638,8 @@ const OPENCODE_ERROR_CAUSES: Readonly<Record<string, CauseCode>> = {
   "provider.auth": "authentication",
   "provider.rate-limit": "rate_limit",
   "provider.free-limit": "usage_limit",
-  "provider.go-limit": "usage_limit",
+  // Go-limit is not a failover signal: free-model bypass handles limits outside OpenBot.
+  "provider.go-limit": "provider_internal_error",
   "provider.chatgpt-limit": "usage_limit",
   "provider.quota": "usage_limit",
   "provider.budget-limit": "usage_limit",
@@ -656,7 +657,7 @@ const OPENCODE_ERROR_CAUSES: Readonly<Record<string, CauseCode>> = {
   SseError: "provider_internal_error",
 };
 
-const OPENCODE_PLAN_LIMITS: ReadonlySet<string> = new Set(["provider.go-limit", "provider.budget-limit"]);
+const OPENCODE_PLAN_LIMITS: ReadonlySet<string> = new Set(["provider.budget-limit"]);
 
 function isOpenCodePlanLimit(error: unknown): boolean {
   return (

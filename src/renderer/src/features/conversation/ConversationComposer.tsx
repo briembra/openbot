@@ -83,6 +83,7 @@ import { reportErrorBanner, reportNotification } from "../../error-reports";
 import { deviceSendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "../../send-shortcut-preference";
 import { readableAgentError } from "../agents/agent-error-text";
 import { customProviderRestartMessage } from "../custom-providers/custom-provider-restart";
+import { NetworkShieldBar } from "../network-shield/NetworkShield";
 import { screenAskForChat } from "../screen-ask/screen-ask-preference";
 import { marketplacePluginsForServer } from "../settings/marketplace-plugin-source";
 import { speechReading } from "../speech/speech-playback";
@@ -1211,6 +1212,7 @@ export function ConversationComposer() {
               </Show>
             </div>
           </div>
+          <NetworkShieldBar />
         </div>
       </div>
     );

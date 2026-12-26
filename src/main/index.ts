@@ -1019,6 +1019,7 @@ async function registerIpcHandlers({
     customAgentIpcHandlers,
     customProviderIpcHandlers,
     registerIpcGroups,
+    registerNetworkShieldIpc,
     dynamicIslandIpcHandlers,
     emailIpcHandlers,
     emailLinkIpcHandlers,
@@ -1069,6 +1070,7 @@ async function registerIpcHandlers({
     windows.getSecondaryWindows().find((window) => window.isFocused()) ?? windowHolder.current;
 
   setLocalServerAvailable(() => !localServers?.defaultServerDeleted);
+  registerNetworkShieldIpc(service);
   registerIpcGroups({
     ...appIpcHandlers({
       service,

@@ -120,6 +120,7 @@ import type {
 import { readMistralUsage } from "./mistral-usage";
 import { MuseAgentClient } from "./muse-client";
 import { acceptsConnections, isPublicAddress } from "./network-address";
+import { getNetworkShield } from "./network-shield/service";
 import {
   openCodeAgentDefaultsEnv,
   openCodeUserConfigFiles,
@@ -1195,6 +1196,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             ),
             ...keyEnv,
             ...(confinement ? OPENCODE_CONFINED_ENV : {}),
+            ...getNetworkShield().providerEnv(),
           };
         },
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
@@ -1287,6 +1289,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             goKey: savedGoKeyPlugin(cli, context),
           }),
           ...clearedInheritedOpenCodeKeyEnv(openCodeGoKey(context)),
+          ...getNetworkShield().providerEnv(),
         }),
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
         modelName: (id, name) => openCodeModelName(id, name, openCodeEndpoints(context)),

@@ -44,6 +44,7 @@ export { mcpServerIpcHandlers } from "./mcp-server-handlers";
 export { memoryIpcHandlers } from "./memory-handlers";
 export { messagingIpcHandlers } from "./messaging-handlers";
 export { nearWalletIpcHandlers } from "./near-wallet-handlers";
+export { registerNetworkShieldIpc } from "./network-shield-handlers";
 export { notificationIpcHandlers } from "./notification-handlers";
 export { onePasswordConnectorIpcHandlers } from "./onepassword-connector-handlers";
 export { passwordManagersIpcHandlers } from "./password-managers-handlers";
